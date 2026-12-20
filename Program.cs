@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.HttpLogging;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +29,27 @@ else
 }
 
 app.UseHttpLogging();
+
+app.Use(async (context, next) =>
+{
+    var stopwatch = Stopwatch.StartNew();
+
+    await next(context);
+
+    stopwatch.Stop();
+    app.Logger.LogInformation("Request duration: {Duration} ms", stopwatch.ElapsedMilliseconds);
+});
+
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+
+    await next(context);
+
+    app.Logger.LogInformation("Request path: {Path}; Response status: {StatusCode}",
+        path, context.Response.StatusCode);
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 
